@@ -824,6 +824,40 @@ pub fn node_lines(context: &Context, focus: Option<usize>) -> (String, Vec<Line>
     (title, lines)
 }
 
+/// A tour chapter has sources and dates, but no live retrieval or ingest
+/// history. Show the year at the precision given by the source.
+fn tour_lines(index: &GraphIndex, node: usize, visible: &[bool]) -> (String, Vec<Line>) {
+    let view = &index.views[node];
+    let mut lines = vec![
+        Line::Heading(view.content.clone()),
+        Line::Note(view.description.clone()),
+        Line::Field {
+            name: "Year".into(),
+            value: view.created_at[..4].into(),
+        },
+    ];
+    if let Some(source) = view.metadata.get("Source") {
+        lines.push(Line::Field {
+            name: "Source".into(),
+            value: metadata_value(source),
+        });
+    }
+    if let Some(topic) = index.filing[node] {
+        lines.push(topic_link(index, topic, "Topic"));
+    }
+    let links = edge_group(&index.edges, &index.edges.claim[node], node, visible);
+    lines.extend(edge_lines("Connections", &links, index));
+    lines.push(Line::Heading("Explore the graph".into()));
+    lines.push(Line::Note(
+        "Click a connection to follow it. Press B to go back.".into(),
+    ));
+    lines.push(Line::Note("1  Graph     2  Timeline     3  3D".into()));
+    lines.push(Line::Note(
+        "Drag to pan. Scroll to zoom. Right-drag to rotate.".into(),
+    ));
+    (format!("Tour · {}", kind_name(view.node_type)), lines)
+}
+
 /// The tray's lines, in claim time: its heading, and while it is open each
 /// claim's row and what claim time leaves out of it.
 pub fn tray_lines(tray: &Tray, open: bool, index: &GraphIndex, mode: TimeMode) -> Vec<Line> {
@@ -888,6 +922,7 @@ pub fn tray_lines(tray: &Tray, open: bool, index: &GraphIndex, mode: TimeMode) -
 /// What the panel's lines are worked out from.
 #[derive(SystemParam)]
 struct Sources<'w> {
+    offline: Option<Res<'w, crate::tour::Offline>>,
     focus: Res<'w, Focus>,
     index: Option<Res<'w, GraphIndex>>,
     model: Res<'w, TimeModel>,
@@ -949,7 +984,12 @@ fn refresh_lines(
             .unwrap_or_default(),
         map: sources.map.as_deref(),
     };
-    let (title, mut lines) = node_lines(&context, sources.focus.0);
+    let (title, mut lines) = match sources.focus.0 {
+        Some(i) if sources.offline.is_some() && i < index.views.len() => {
+            tour_lines(index, i, &sources.shown.visible)
+        }
+        focus => node_lines(&context, focus),
+    };
     if let Some(focus) = sources.filter.as_deref().and_then(|f| f.retrieval.as_ref()) {
         lines.insert(
             0,
@@ -1779,6 +1819,23 @@ mod tests {
         let index = crate::graph_index::build(&snapshot.nodes, &snapshot.edges, &layout);
         let model = crate::time_axis::build(&snapshot, &layout, 0);
         (index, model)
+    }
+
+    #[test]
+    fn tour_panel_preserves_the_precision_of_the_year_and_links_to_evidence() {
+        let (page, _) = crate::tour::chapter(2).unwrap();
+        let note = page.index.by_id["note"];
+        let (_, lines) = tour_lines(&page.index, note, &[]);
+        assert!(lines.contains(&Line::Field {
+            name: "Year".into(),
+            value: "1843".into()
+        }));
+        assert!(lines.iter().any(|l| matches!(l, Line::Field {name, value} if name == "Source" && value.contains("Lovelace"))));
+        assert!(
+            lines.iter().any(
+                |l| matches!(l, Line::Link {node: Some(i), ..} if *i == page.index.by_id["ada"])
+            )
+        );
     }
 
     #[test]

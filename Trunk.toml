@@ -11,7 +11,7 @@ target = "index.html"
 dist = "dist"
 
 [watch]
-watch = ["index.html", "Cargo.toml", "Cargo.lock", "src", "assets"]
+watch = ["index.html", "Cargo.toml", "Cargo.lock", "src", "assets", "tour"]
 
 # Loopback only, as the hub is (VIZ_CONTRACT.md §2).
 [serve]
@@ -29,3 +29,9 @@ backend = "http://127.0.0.1:8765/api/"
 backend = "ws://127.0.0.1:8765/ws"
 ws = true
 request_headers = { "Sec-WebSocket-Extensions" = "" }
+
+# Bundle a static page beside the visualiser. This does not start Epimemer.
+[[hooks]]
+stage = "post_build"
+command = "python3"
+command_arguments = ["tour/build.py"]

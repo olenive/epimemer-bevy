@@ -1037,6 +1037,23 @@ deliberately small: it is the test of whether the picture is legible at all.
     zooms in and out about the pointer in all three; a click still focuses;
     `just check` passes.
 
+17. **A self-paced tour.** The browser tells an eight-chapter history of
+    computing. One small, authored data set describes the nodes and edges
+    introduced at each chapter. Each step reconstructs a checkpoint from
+    that data, so going back or jumping ahead works without a server.
+    The illustrated graph and timeline share a selection. The reader can
+    inspect a source, follow a connection or move through the story with
+    arrow keys. The HTML tour also travels as a single file.
+    In the web bundle the reader can open the same checkpoint in the
+    Bevy scene with `?tour=1` through `?tour=8`. The scene uses the
+    selected node and the standard camera controls. It reads no session,
+    opens no event stream and saves no layout. The dates in the example
+    are historical dates. Review decisions are illustrations only.
+    Acceptance: every chapter opens directly, backwards navigation
+    restores the earlier evidence, the file works offline, the bundled
+    view shows the corresponding graph without a hub, and `just check`
+    passes.
+
 ## 15. Risks
 
 - **Text.** The budget (§9) is the mitigation, and slice 5 is where the

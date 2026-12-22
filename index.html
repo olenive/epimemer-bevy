@@ -54,5 +54,10 @@
   <body>
     <canvas id="epimemer-bevy"></canvas>
     <p id="status">Reading the graph from the hub…</p>
+    <script>
+      if (new URLSearchParams(location.search).has("tour")) {
+        document.querySelector("#status").textContent = "Opening the computing tour…";
+      }
+    </script>
   </body>
 </html>

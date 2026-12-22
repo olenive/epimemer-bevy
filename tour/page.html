@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epimemer · A history of computing</title>
+<link rel="icon" href="data:,">
+<style>{{style}}</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 42 38" aria-hidden="true"><path d="M7 25 19 6l15 19-16 7Z M7 25l27 0L19 6l-1 26" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7" cy="25" r="5"/><circle cx="18" cy="32" r="4"/><circle cx="19" cy="6" r="5"/><circle cx="34" cy="25" r="6" fill="var(--red)"/></svg>Epimemer</div>
+  <span class="series">A history of computing</span>
+  <button id="contents" aria-haspopup="dialog"><svg viewBox="0 0 20 20"><path d="M2 5h2m3 0h11M2 10h2m3 0h11M2 15h2m3 0h11"/></svg>Chapters</button>
+  <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 20 20"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button>
+</header>
+<main>
+  <article>
+    <div id="kicker" class="mono"></div>
+    <h1 id="heading" aria-live="polite"></h1>
+    <p id="body"></p><p id="lesson"></p>
+    <div id="activity"></div>
+    <div id="hint"></div>
+  </article>
+  <section aria-label="Interactive example" class="board">
+    <div class="caption"><div class="mono">Memory graph</div><span id="counts"></span>
+      <button id="bevy" hidden>Explore in 3D ↗</button>
+    </div>
+    <div class="canvas" id="canvas">
+      <svg id="map" viewBox="0 0 800 440" role="group" aria-label="Select a topic or claim" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div id="timeline">
+      <div class="mono">Timeline <span>· Milestones</span></div>
+      <div id="ticks" role="group" aria-label="Milestones in date order"></div>
+    </div>
+    <div id="evidence" aria-live="polite"></div>
+  </section>
+</main>
+<footer>
+  <button id="prev" aria-label="Previous chapter"><span>←</span> <b>Back</b></button>
+  <div id="progress" role="group" aria-label="Go to chapter"></div>
+  <span class="mono" id="page"></span>
+  <button id="next"><b>Next</b> <span>→</span></button>
+</footer>
+<dialog id="menu"><div class="dialogbar"><strong>Chapters</strong><button class="close" aria-label="Close">×</button></div><div id="index"></div></dialog>
+<dialog id="scene"><div class="dialogbar"><strong>Computing in 3D</strong><span>1 Graph · 2 Timeline · 3 Orbit · ? Help</span><button class="close" aria-label="Close 3D view">×</button></div>
+<p id="loading">Loading the visualiser…</p>
+<iframe title="Offline Bevy visualiser"></iframe></dialog>
+<noscript>Enable JavaScript to explore this example. All eight chapters are stored in this file.</noscript>
+<script id="data" type="application/json">{{story}}</script>
+<script>{{script}}</script>
+</body>
+</html>

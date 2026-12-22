@@ -5,7 +5,7 @@ default:
     @{{just_executable()}} --list
 
 # Every gate before a hand-over, in order: test, lint, the browser build's check
-check: test lint check-wasm
+check: test lint check-wasm test-tour
 
 # The suite
 test:
@@ -36,3 +36,11 @@ wasm:
 # Serve the browser build on 127.0.0.1:PORT, passing /api and /ws on to the hub
 serve port="8080":
     trunk serve --port {{port}}
+
+# Build the single-file tour for sharing, with no Rust or server required
+tour:
+    python3 tour/build.py
+
+# Check the chapter data and standalone page
+test-tour:
+    python3 -B -m unittest discover -s tour

@@ -736,6 +736,7 @@ fn choose_first_topic(
 /// the graph picker reads the chosen session's graphs, each in the background.
 /// Closing the topic picker forgets what was typed into it.
 fn start_fetches(
+    offline: Option<Res<crate::tour::Offline>>,
     open: Res<OpenPicker>,
     catalogue: Res<Catalogue>,
     mut fetches: ResMut<Fetches>,
@@ -747,6 +748,9 @@ fn start_fetches(
     }
     if open.0 != Some(Picker::Topic) && !prefix.0.is_empty() {
         prefix.0.clear();
+    }
+    if offline.is_some() {
+        return;
     }
     let hub = catalogue.hub.clone();
     let started = match open.0 {
@@ -1289,8 +1293,17 @@ fn search_field(typed: &str) -> impl Bundle {
     )
 }
 
-fn spawn_bar(mut commands: Commands, collapsed: Res<Collapsed>, search: Option<Res<Search>>) {
+fn spawn_bar(
+    mut commands: Commands,
+    collapsed: Res<Collapsed>,
+    search: Option<Res<Search>>,
+    offline: Option<Res<crate::tour::Offline>>,
+) {
     let display = |shown: bool| if shown { Display::Flex } else { Display::None };
+    let live_group = || Node {
+        display: display(offline.is_none()),
+        ..style::group_node()
+    };
     let typed = search.map(|s| s.text.clone()).unwrap_or_default();
     commands.spawn((
         BarRoot,
@@ -1313,18 +1326,18 @@ fn spawn_bar(mut commands: Commands, collapsed: Res<Collapsed>, search: Option<R
         GlobalZIndex(10),
         children![
             (
-                style::group_node(),
+                live_group(),
                 children![
                     caption("Session"),
                     opener(Picker::Session, BarText::Session)
                 ],
             ),
             (
-                style::group_node(),
+                live_group(),
                 children![caption("Graph"), opener(Picker::Graph, BarText::Graph)],
             ),
             (
-                style::group_node(),
+                live_group(),
                 Interaction::default(),
                 Hint(LIVE_HINT),
                 children![
@@ -1333,20 +1346,30 @@ fn spawn_bar(mut commands: Commands, collapsed: Res<Collapsed>, search: Option<R
                 ],
             ),
             (
-                style::group_node(),
+                live_group(),
                 Interaction::default(),
                 Hint(REFLECT_HINT),
                 children![(BarText::Reflect, style::text("", style::TEXT))],
             ),
-            hinted_button(&format!("Log ({})", LOG_KEY.1), Control::Log, LOG_HINT),
+            (
+                live_group(),
+                children![hinted_button(
+                    &format!("Log ({})", LOG_KEY.1),
+                    Control::Log,
+                    LOG_HINT
+                )]
+            ),
             hinted_button(&format!("Help ({})", HELP_KEY.1), Control::Help, HELP_HINT),
-            hinted_button(
-                &format!("Pipelines ({})", STRIP_KEY.1),
-                Control::Pipelines,
-                PIPELINES_HINT,
+            (
+                live_group(),
+                children![hinted_button(
+                    &format!("Pipelines ({})", STRIP_KEY.1),
+                    Control::Pipelines,
+                    PIPELINES_HINT,
+                )]
             ),
             (
-                style::group_node(),
+                live_group(),
                 children![
                     caption("Time"),
                     (
@@ -1357,7 +1380,7 @@ fn spawn_bar(mut commands: Commands, collapsed: Res<Collapsed>, search: Option<R
                 ],
             ),
             (
-                style::group_node(),
+                live_group(),
                 children![
                     caption("Metacontexts"),
                     opener(Picker::Metacontext, BarText::Metacontexts),
@@ -1394,7 +1417,7 @@ fn spawn_bar(mut commands: Commands, collapsed: Res<Collapsed>, search: Option<R
                 ],
             ),
             (
-                style::group_node(),
+                live_group(),
                 children![
                     caption("Source"),
                     opener(Picker::Source, BarText::Source),
@@ -1402,7 +1425,7 @@ fn spawn_bar(mut commands: Commands, collapsed: Res<Collapsed>, search: Option<R
                 ],
             ),
             (
-                style::group_node(),
+                live_group(),
                 Interaction::default(),
                 Hint(RETRIEVAL_HINT),
                 children![
@@ -1463,10 +1486,13 @@ fn spawn_bar(mut commands: Commands, collapsed: Res<Collapsed>, search: Option<R
                     ),
                 )),
             ),
-            hinted_button(
-                &format!("Recalculate layout ({})", RECALCULATE_KEY.1),
-                Control::Recalculate,
-                RECALCULATE_HINT,
+            (
+                live_group(),
+                children![hinted_button(
+                    &format!("Recalculate layout ({})", RECALCULATE_KEY.1),
+                    Control::Recalculate,
+                    RECALCULATE_HINT,
+                )]
             ),
             button("Hide bar (H)", Control::Collapse),
             (BarText::Message, style::text("", style::CAPTION)),

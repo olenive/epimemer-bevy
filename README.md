@@ -7,49 +7,31 @@ pinned to a week and a claim whose period is only vaguely known look
 different at a glance. The graph view, the timeline view and the free 3D view
 are three camera presets of that one scene.
 
-*Status: slices 1 to 14 and 16 of `DESIGN.md` §14, 2026-11-17. It draws
-every node of one graph on a time axis, topics on a map made from their
-embeddings, so that related topics stand together, and their claims
-around them: in recorded time as a disc at the moment it was recorded, and
-in claim time as the column, smear or disc of `DESIGN.md` §4, with a drawn
-axis, its ticks and "now", what lies beyond the claim axis drawn clipped at
-its ends, a tray of what claim time cannot place, and the
-focused claim's validity brackets. The camera presets of `DESIGN.md` §6, a
-free camera between them that the mouse pans and zooms as it would a map,
-and the filters of `DESIGN.md` §10, which dim or
-hide nodes and are set from the bar along the top of the window or from the
-command line, work in both modes. The bar also switches to another
-session's or graph's snapshot, filters to the nodes one retrieval
-returned with its Retrieval picker, opens the log of the session's
-acts, advisories and pipeline runs in place of the side panel's node, and
-opens a cheatsheet of the controls, the colours and the concepts there too.
-A strip along the bottom shows each pipeline the session runs as a small
-picture lit as it runs.
-Every node can be hovered and focused, and
-the labels of `DESIGN.md` §9 name a budget of topics and claims that
-gathers around the focus. The edges of `DESIGN.md` §5 are drawn: a hovered
-or focused node's claim-to-claim edges as lines, all of them at once with
-the edge toggle, and every succession and merge as a connector. It follows
-the graph's event stream, so a node, an edge, a status change or a
-timeline stored on the server appears in the scene in the update it
-arrives, without moving anything already drawn, and a stream that drops
-or misses something is recovered by reading the graph again. A side
-panel on the right shows the focused node in full, every field the hub
-sends, its time in both modes and its edges by class, and a click on a
-node it names focuses that one; a search field in the bar finds the
-visible nodes whose text holds a word and walks them one by one. The
-topic map is fitted once, from the hub's topic embeddings, and saved, so
-the same map comes back on every start; a topic that arrives later is
-put on it without moving any other, and Recalculate layout fits a new
-one, as [The topic map](#the-topic-map) describes. The
-same code builds for a browser, drawn with WebGL2 and served beside the
-hub, as [In a browser](#in-a-browser) describes. `DESIGN.md` is the
-design and its §14 the order of work.*
+## Take the computing tour
 
-It is a read-only client of Epimemer's visualisation hub and depends on
-nothing else: the routes, the snapshot and the event stream it reads are
-specified in the Epimemer repository's `dev-docs/VIZ_CONTRACT.md`, and the
-schema version it speaks is 1.
+[Download tour.html](https://github.com/olenive/epimemer-bevy/releases/download/v0.4.0/tour.html)
+and open it in your browser. To build it yourself, run `just tour` or
+`python3 tour/build.py` and open **dist/tour.html**.
+This single file works offline. Share it with someone who wants to
+explore a graph without installing Epimemer. The
+[tour guide](tour/README.md) explains the eight chapters, presentation
+controls and the optional 3D view in the web bundle.
+
+For a quick look at the same example in the native visualiser, run
+`cargo run -- --tour 2 --focus note`. Use a chapter number from 1 to 8.
+
+## Watching a live graph
+
+A single view shows topics, claims and the connections between them.
+Switch between when the graph recorded a claim and when the claim held.
+Select a node for its evidence or follow a search to see what the agent
+retrieved. The log shows decisions and warnings. The pipeline strip
+shows how a request runs.
+
+The visualiser reads [Epimemer](https://github.com/olenive/epimemer)
+through the visualisation service. The live connection uses version 1
+of the contract in `dev-docs/VIZ_CONTRACT.md` (checked 22 December 2026).
+For the implementation plan, see [DESIGN.md](DESIGN.md).
 
 ## Running
 
@@ -494,7 +476,7 @@ The crate builds for the browser as WebAssembly, drawn with WebGL2, from
 the same code as the native app. Only the transports differ: the page
 reads the hub with its fetch and follows the event stream with its
 WebSocket, as tasks on its event loop, where the native app uses a thread
-for each. The browser build needs the `wasm32-unknown-unknown` target and
+for each. The browser build needs Python 3 for the tour, the `wasm32-unknown-unknown` target and
 [trunk](https://trunkrs.dev):
 
 ```
@@ -559,14 +541,14 @@ reason above, and there are two ways to do that:
   names another directory to serve, such as this checkout's `dist/`. Both
   came with Epimemer 0.5.0 (checked 2026-11-18).
 
-A separate static server would need the hub to send CORS headers, which is
-also an Epimemer change.
+The [tour](tour/README.md) works on a static server. The live view needs
+access to the service on the same origin.
 
 A tag `vX.Y.Z` that matches the version in `Cargo.toml` makes a GitHub
-release of the bundle (`.github/workflows/release.yml`) with two assets:
+release of the bundle (`.github/workflows/release.yml`) with three assets:
 `epimemer-bevy-web-vX.Y.Z.tar.gz`, whose top level is the files of
-`dist/`, and `epimemer-bevy-web-vX.Y.Z.tar.gz.sha256`, which
-`sha256sum -c` verifies in the directory that holds both. The released
+`dist/`, its `epimemer-bevy-web-vX.Y.Z.tar.gz.sha256` checksum, and the
+standalone `tour.html`. The released
 bundle is built for the root of its origin, and it is what
 `epimemer viz fetch` downloads.
 

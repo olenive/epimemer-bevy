@@ -77,6 +77,7 @@ mod strip;
 mod time_axis;
 mod time_mode;
 mod topic_map;
+mod tour;
 mod tray;
 mod ui_focus;
 
@@ -130,6 +131,7 @@ the periods its claims are about.
 
 Usage: epimemer-bevy [options]
 
+  --tour N            explore chapter 1 to 8 of the offline computing tour
   --hub HOST:PORT     the visualisation hub (default 127.0.0.1:8765)
   --graph NAME        the graph to draw (default: the active graph of
                       the session read from)
@@ -208,6 +210,7 @@ Filters, which dim the nodes that fail them:
 /// What the command line asked for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Args {
+    tour: Option<u8>,
     request: hub::Request,
     preset: Preset,
     /// The time mode to start in.
@@ -270,6 +273,7 @@ enum Command {
 /// takes it as the next argument or after `=`.
 fn parse_args(arguments: impl IntoIterator<Item = String>) -> Result<Command, String> {
     let mut args = Args {
+        tour: None,
         request: hub::Request {
             hub: "127.0.0.1:8765".into(),
             session: None,
@@ -294,6 +298,7 @@ fn parse_args(arguments: impl IntoIterator<Item = String>) -> Result<Command, St
         fps: false,
         orbit: false,
     };
+    let mut explicit_ui = false;
     let mut arguments = arguments.into_iter();
     while let Some(argument) = arguments.next() {
         let (name, inline) = match argument.split_once('=') {
@@ -308,6 +313,17 @@ fn parse_args(arguments: impl IntoIterator<Item = String>) -> Result<Command, St
                 .ok_or_else(|| format!("{name} needs a value"))
         };
         match name.as_str() {
+            "--tour" => {
+                let text = value()?;
+                args.tour = Some(
+                    text.parse::<u8>()
+                        .ok()
+                        .filter(|n| (1..=8).contains(n))
+                        .ok_or_else(|| {
+                            format!("--tour needs a chapter number from 1 to 8, got {text}")
+                        })?,
+                );
+            }
             "--hub" => {
                 let hub = value()?;
                 if hub.contains('/') {
@@ -340,6 +356,7 @@ fn parse_args(arguments: impl IntoIterator<Item = String>) -> Result<Command, St
             "--source" => args.filter.source = Some(value()?),
             "--retrieval" => args.filter.retrieval = Some(value()?),
             "--ui-state" => {
+                explicit_ui = true;
                 let state = value()?;
                 args.ui_state = bar::parse_ui_state(&state)
                     .ok_or_else(|| format!("--ui-state takes {UI_STATES}, not {state}"))?;
@@ -379,6 +396,29 @@ fn parse_args(arguments: impl IntoIterator<Item = String>) -> Result<Command, St
             "--orbit" => args.orbit = true,
             "--help" | "-h" => return Ok(Command::Help),
             _ => return Err(format!("unknown argument: {name}")),
+        }
+    }
+    if args.tour.is_some() {
+        if args.request.graph.is_some()
+            || args.request.session.is_some()
+            || args.filter.retrieval.is_some()
+            || matches!(
+                args.ui_state,
+                UiState::Picker(
+                    bar::Picker::Session | bar::Picker::Graph | bar::Picker::Retrieval,
+                    _
+                )
+            )
+            || args.recalculate
+            || args.layout_dir.is_some()
+            || args.dump_layout.is_some()
+        {
+            return Err("--tour opens a local chapter. Live graphs, retrieval records and saved layouts are unavailable.".into());
+        }
+        args.no_persist = true;
+        args.all_edges = true;
+        if !explicit_ui {
+            args.ui_state = UiState::Collapsed;
         }
     }
     if args.fit_topic && args.focus.is_none() && args.search.is_none() {
@@ -624,7 +664,7 @@ fn plugins(graph: &str) -> PluginGroupBuilder {
 /// app.
 struct Start {
     prepared: Prepared,
-    map: MapState,
+    map: Option<MapState>,
     catalogue: Catalogue,
     live_state: LiveState,
     stream: Option<Stream>,
@@ -719,7 +759,10 @@ fn map_store(args: &Args) -> Store {
 /// is one, and resolves the options that name things in it.
 async fn first_load(args: &Args, store: Store) -> Result<Start, Refusal> {
     let failed = |message: String| Refusal { message, code: 1 };
-    let refused = |message: String| Refusal { message, code: 2 };
+    if let Some(chapter) = args.tour {
+        let (prepared, catalogue) = tour::chapter(chapter).map_err(failed)?;
+        return finish_start(args, prepared, None, catalogue, LiveState::default(), None);
+    }
     let chosen = hub::choose(&args.request)
         .await
         .map_err(|error| failed(error.to_string()))?;
@@ -737,8 +780,57 @@ async fn first_load(args: &Args, store: Store) -> Result<Start, Refusal> {
         graph: graph.clone(),
     };
     let map = reload::saved_map(&store, &key);
-    let mut prepared =
-        reload::prepare_seeded(&loaded.snapshot, None, map.as_ref()).map_err(failed)?;
+    let prepared = reload::prepare_seeded(&loaded.snapshot, None, map.as_ref()).map_err(failed)?;
+    let wanted = if args.recalculate {
+        Purpose::Recalculate("asked for by --recalculate".to_owned())
+    } else {
+        Purpose::Start
+    };
+    let map = MapState::new(store, key, map, wanted);
+    let arrival = Arrival {
+        session: loaded.session,
+        sessions: loaded.sessions,
+        graphs: loaded.graphs,
+        prepared,
+        purpose: reload::Purpose::Switch,
+        map: None,
+    };
+    // The snapshot itself is not kept: everything drawn has been read out.
+    drop(loaded.snapshot);
+    let catalogue = reload::catalogue(&args.request.hub, &graph, &arrival);
+    let live_state = LiveState {
+        connection: if started.is_some() {
+            Connection::Connecting
+        } else {
+            Connection::Off
+        },
+        subscribed_before_load: first_connection,
+        following: Some((
+            catalogue.session.session_id.clone(),
+            catalogue.graph.clone(),
+        )),
+        ..LiveState::default()
+    };
+    finish_start(
+        args,
+        arrival.prepared,
+        Some(map),
+        catalogue,
+        live_state,
+        started,
+    )
+}
+
+/// Both sources use the same camera, filter, search and focus options.
+fn finish_start(
+    args: &Args,
+    mut prepared: Prepared,
+    map: Option<MapState>,
+    catalogue: Catalogue,
+    live_state: LiveState,
+    stream: Option<Stream>,
+) -> Result<Start, Refusal> {
+    let refused = |message: String| Refusal { message, code: 2 };
     // The time mode first, so that a window on the command line is read
     // on the axis drawn.
     time_mode::apply_mode(
@@ -786,42 +878,12 @@ async fn first_load(args: &Args, store: Store) -> Result<Start, Refusal> {
         graph: prepared.graph.clone(),
         nodes: prepared.nodes.len(),
     };
-    let wanted = if args.recalculate {
-        Purpose::Recalculate("asked for by --recalculate".to_owned())
-    } else {
-        Purpose::Start
-    };
-    let map = MapState::new(store, key, map, wanted);
-    let arrival = Arrival {
-        session: loaded.session,
-        sessions: loaded.sessions,
-        graphs: loaded.graphs,
-        prepared,
-        purpose: reload::Purpose::Switch,
-        map: None,
-    };
-    // The snapshot itself is not kept: everything drawn has been read out.
-    drop(loaded.snapshot);
-    let catalogue = reload::catalogue(&args.request.hub, &graph, &arrival);
-    let live_state = LiveState {
-        connection: if started.is_some() {
-            Connection::Connecting
-        } else {
-            Connection::Off
-        },
-        subscribed_before_load: first_connection,
-        following: Some((
-            catalogue.session.session_id.clone(),
-            catalogue.graph.clone(),
-        )),
-        ..LiveState::default()
-    };
     Ok(Start {
-        prepared: arrival.prepared,
+        prepared,
         map,
         catalogue,
         live_state,
-        stream: started,
+        stream,
         filter,
         focus,
         search,
@@ -859,7 +921,6 @@ fn assemble(app: &mut App, args: Args, start: Start) {
         .insert_resource(search)
         .insert_resource(AllEdges(args.all_edges))
         .insert_resource(catalogue)
-        .insert_resource(map)
         .add_plugins((
             FilterPlugin,
             ScenePlugin,
@@ -873,7 +934,6 @@ fn assemble(app: &mut App, args: Args, start: Start) {
             EdgePlugin,
             LabelPlugin,
             FontPlugin,
-            ReloadPlugin,
             BarPlugin {
                 start: args.ui_state,
             },
@@ -885,19 +945,30 @@ fn assemble(app: &mut App, args: Args, start: Start) {
             TrayPlugin,
             PanelPlugin,
             SearchPlugin,
-            RelayoutPlugin,
         ))
-        .add_plugins(LivePlugin {
-            log_events: args.log_events,
-        })
-        .add_plugins(RetrievalPlugin {
-            wanted: args.filter.retrieval.clone(),
-        })
-        .add_plugins(ReflectPlugin)
         .add_plugins(StripPlugin {
             folded: args.strip_folded,
         })
         .insert_resource(status);
+
+    // Offline scenes never install a system that reads or refreshes a graph,
+    // a topic map or a retrieval. The bar still needs its message channel.
+    if let Some(map) = map {
+        app.insert_resource(map).add_plugins((
+            ReloadPlugin,
+            RelayoutPlugin,
+            LivePlugin {
+                log_events: args.log_events,
+            },
+            RetrievalPlugin {
+                wanted: args.filter.retrieval,
+            },
+            ReflectPlugin,
+        ));
+    } else {
+        app.insert_resource(tour::Offline)
+            .add_message::<reload::LoadGraph>();
+    }
     #[cfg(not(target_arch = "wasm32"))]
     {
         if let Some(path) = args.screenshot {
@@ -1007,6 +1078,45 @@ mod tests {
             Ok(Command::Run(args)) => *args,
             other => panic!("{line:?} gave {other:?}"),
         }
+    }
+
+    #[test]
+    fn tour_chapters_open_from_the_address_and_never_use_a_saved_map() {
+        for chapter in 1..=8 {
+            let Command::Run(args) =
+                browser_args(&format!("?tour={chapter}&preset=timeline&focus=one")).unwrap()
+            else {
+                panic!()
+            };
+            assert_eq!(args.tour, Some(chapter));
+            assert_eq!(args.focus.as_deref(), Some("one"));
+            assert_eq!(args.preset, Preset::Timeline);
+            assert!(matches!(map_store(&args), Store::Off));
+        }
+        for bad in [
+            "?tour=0",
+            "?tour=9",
+            "?tour",
+            "?tour=xyz",
+            "?tour=1&graph=x",
+            "?tour=1&session=s",
+            "?tour=1&retrieval=latest",
+        ] {
+            assert!(browser_args(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn tour_startup_resolves_focus_without_a_live_connection_or_layout() {
+        let args = run("--tour 2 --focus note");
+        assert!(args.all_edges);
+        assert_eq!(args.ui_state, UiState::Collapsed);
+        let start = bevy::tasks::block_on(first_load(&args, map_store(&args)))
+            .unwrap_or_else(|e| panic!("{}", e.message));
+        assert_eq!(start.focus.0, Some(start.prepared.index.by_id["note"]));
+        assert!(!start.prepared.index.by_id.contains_key("website"));
+        assert!(start.map.is_none() && start.stream.is_none());
+        assert!(matches!(start.live_state.connection, Connection::Off));
     }
 
     #[test]
