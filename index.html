@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epimemer · A history of computing</title>
+<link rel="icon" href="data:,">
+<style>:root {
+  --paper:#f8f6ef; --ink:#1f2c29; --red:#b64022; --muted:#54635d;
+  --line:#c8ccc0; --faint:#e8e8dc; --mint:#e1e9e1; --teal:#236859;
+  --serif:Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --side:clamp(22px,4vw,82px); --gap:clamp(18px,2.4vw,48px);
+  color:var(--ink); background:var(--paper); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+* {box-sizing:border-box}
+body {margin:0;min-height:100svh;display:flex;flex-direction:column}
+header,footer,.brand,button,.caption,.dialogbar,#progress,#evidence h2,#activity>div {display:flex;align-items:center}
+header,footer {padding:0 var(--side);gap:18px}
+header {height:clamp(64px,9vh,94px);border-bottom:1px solid var(--line)}
+.brand {font:600 29px var(--serif);letter-spacing:-1.6px;gap:10px}
+.brand svg {width:36px;fill:currentColor}
+.series {font:italic 18px var(--serif);border-left:1px solid var(--line);padding-left:20px}
+button,input {font:inherit;color:inherit}
+button {border:1px solid transparent;cursor:pointer;background:transparent;gap:9px;justify-content:center;line-height:1.2;font-size:14px;font-weight:550;padding:9px 13px;border-radius:6px;transition:background .15s}
+button svg {width:19px;fill:none;stroke:currentColor;stroke-width:1.6}
+button:hover:enabled {background:var(--faint)}
+button:disabled {opacity:.37;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible {outline:3px solid var(--teal);outline-offset:3px}
+button[hidden],[hidden] {display:none!important}
+#contents {margin-left:auto;border-color:var(--line)}
+#full {padding:9px;margin-left:-10px}
+main {display:grid;grid-template-columns:34% 1fr;flex:1}
+article {padding:clamp(30px,6.6vh,100px) var(--gap) 36px var(--side);max-width:680px;align-self:start}
+.mono {font:600 11px/1.4 var(--mono);letter-spacing:1.4px;text-transform:uppercase}
+#kicker {color:var(--red);display:flex;align-items:center;gap:12px}
+#kicker:before {content:"";height:2px;width:28px;background:var(--red)}
+h1 {font:normal clamp(40px,4.35vw,83px)/1.01 var(--serif);letter-spacing:-.048em;margin:4vh 0 3vh;text-wrap:balance}
+p {margin:0 0 1.15em;font-size:clamp(16px,1.19vw,22px);line-height:1.58}
+#lesson {color:#394941}
+#hint {border-top:1px solid var(--line);padding-top:18px;margin-top:3vh;display:flex;align-items:flex-start;gap:10px;font-size:15px;color:var(--teal);font-weight:550}
+#hint svg {width:21px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.6}
+.board {border-left:1px solid var(--line);padding:0 var(--side) 0 var(--gap);display:flex;flex-direction:column;min-width:0;background:#f2f2e9}
+.caption {min-height:56px;gap:14px}
+#counts {color:var(--muted);font:12px var(--mono)}
+#bevy {margin-left:auto;border-color:var(--line);font-size:13px;padding:7px 11px}
+.canvas {position:relative;min-height:clamp(320px,29vw,620px);flex:1;background:radial-gradient(#a0a99977 .8px,transparent 1px) center center/18px 18px;isolation:isolate}
+#map {position:absolute;width:100%;height:100%;overflow:visible}
+#map g[role] {cursor:pointer;outline:none}
+#map .edge {fill:none;stroke:#86948a;stroke-width:1.55}
+#map .edge.selected {stroke:var(--red);stroke-width:2}
+#map .edge.conflict {stroke:var(--red);stroke-dasharray:6 5}
+#map text {fill:var(--ink);paint-order:stroke;stroke:#f2f2e9;stroke-width:7;stroke-linejoin:round;text-anchor:middle;font-weight:600;letter-spacing:-.3px;font-size:16px}
+#map text.year {font:13px var(--mono);fill:var(--muted);letter-spacing:.3px}
+
+#map .topic text {font:600 19px var(--serif)}
+#map .sparse .topic text {font-size:24px}
+#map .sparse .topic text.year {font:15px var(--mono);letter-spacing:1px}
+#map .active text {fill:var(--red)}
+#map .disc {fill:var(--paper);stroke:currentColor;stroke-width:1.6}
+#map .active, #map g[role]:hover {color:var(--red)}
+#map .active .disc {fill:#f8e6d9;stroke-width:2}
+#map .ring {opacity:0;stroke:currentColor;fill:none}
+#map .active .ring,#map g[role]:hover .ring,#map g[role]:focus-visible .ring {opacity:1}
+#map g[role]:focus-visible .ring {stroke:var(--teal);stroke-width:3}
+#map .fade {opacity:.28}
+#map .fade:hover,#map .fade:focus-visible {opacity:1}
+#map .emerge {animation:appear .5s ease-out both}
+@keyframes appear {from {opacity:0;transform:translateY(7px)} to {opacity:1;transform:translateY(0)}}
+@keyframes trace {from {stroke-dashoffset:1} to {stroke-dashoffset:0}}
+#map .draw {stroke-dasharray:1;animation:trace .7s ease-out both}
+#timeline {border-top:1px solid var(--line);padding:14px 0 0}
+#timeline .mono span {color:var(--muted);font-weight:400}
+#ticks {display:flex;position:relative;height:61px}
+#ticks:before {content:"";position:absolute;top:21px;left:2%;right:2%;background:#a7afa4;height:1px}
+#ticks button {flex:1;position:relative;flex-direction:column;font:12px var(--mono);padding:0;gap:8px;min-width:0;border:0}
+#ticks button:before {width:9px;height:9px;border-radius:50%;content:"";background:#65796c;box-shadow:0 0 0 4px #f2f2e9}
+#ticks button:hover {background:none;color:var(--red)}
+#ticks button:hover:before,#ticks [aria-pressed=true]:before {background:var(--red);box-shadow:0 0 0 4px #f2f2e9,0 0 0 5px var(--red)}
+#ticks [aria-pressed=true] {color:var(--red);font-weight:bold}
+#evidence {border-top:1px solid var(--line);padding:15px 0 19px;min-height:139px;position:relative}
+#evidence h2 {font:normal 23px/1.17 var(--serif);letter-spacing:-.4px;gap:12px;flex-wrap:wrap;margin:0 0 7px}
+#evidence .mono {color:var(--teal);font-size:10px}
+#evidence p,#activity p {font-size:15px;line-height:1.4;margin:0 0 6px}
+a,#evidence a {color:var(--teal);text-underline-offset:3px}
+#evidence a,#evidence small {font-size:13px}
+footer {min-height:clamp(70px,9vh,98px);border-top:1px solid var(--line)}
+#progress {flex:1;max-width:480px;margin-left:auto;gap:4px}
+#progress button {width:12.5%;padding:13px 0;border:0}
+#progress button:before {content:"";background:var(--line);height:4px;width:100%}
+#progress button:hover:before,#progress [aria-current]:before {background:var(--red)}
+#progress button.past:before {background:var(--ink)}
+#page {margin-right:auto;white-space:nowrap;letter-spacing:.5px}
+footer button span {font:22px/1 var(--serif)}
+#prev,#next {min-width:112px;padding:11px 20px}
+#next {background:var(--ink);color:var(--paper)}
+#next:hover {background:var(--teal)}
+#prev {border:1px solid var(--line)}
+#activity>div {gap:5px;flex-wrap:wrap}
+#activity button {border-color:#9eaca3;font-size:13px;padding:9px}
+#activity [aria-pressed=true] {background:var(--mint);border-color:var(--teal)}
+#activity input {width:100%;padding:9px 12px;border:1px solid #9eaca3;background:white;border-radius:5px}
+#activity p {margin-top:10px}
+dialog {padding:20px 24px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;max-width:94vw}
+dialog::backdrop {background:#16241fb0}
+.dialogbar {justify-content:space-between;font:25px var(--serif);margin-bottom:10px}
+.close {font:26px/1 var(--serif)}
+#index button {width:100%;min-width:min(360px,72vw);justify-content:flex-start;border-radius:0;border-top:1px solid var(--line);padding:15px 2px}
+#index button[aria-current] {color:var(--red)}
+#scene {width:96vw;height:94vh;padding:0;max-height:96vh;overflow:hidden}
+#scene .dialogbar {height:56px;margin:0;padding:0 16px}
+#scene .dialogbar span {font:13px var(--mono)}
+#scene iframe {width:100%;height:calc(100% - 56px);border:0;position:relative}
+#loading {position:absolute;inset:50% auto auto 35%}
+@media(min-width:901px) and (max-height:810px) {
+  article {padding-top:28px;padding-bottom:24px}
+  h1 {font-size:clamp(39px,3.8vw,56px);margin:22px 0}
+  article p {font-size:16px;line-height:1.45}
+  .canvas {min-height:300px}
+  .caption {min-height:46px}
+  #timeline {padding-top:9px}
+  #evidence {min-height:126px;padding:10px 0}
+}
+@media(max-width:900px) {
+  header {height:62px;gap:10px}
+  .brand {font-size:24px}
+  .series,#scene .dialogbar span {display:none}
+  main {display:block}
+  article {padding:26px var(--side) 18px;max-width:none}
+  h1 {font-size:clamp(35px,6.2vw,52px);margin:16px 0}
+  article p {line-height:1.45;margin-bottom:12px}
+  #hint {margin-top:15px;padding-top:10px;font-size:14px}
+  .board {padding:0 var(--side);border-top:1px solid var(--line);border-left:0}
+  .canvas {min-height:0;aspect-ratio:800/460}
+  .caption {min-height:48px;gap:8px}
+  footer {position:sticky;bottom:0;background:var(--paper);gap:12px;min-height:64px}
+  #prev,#next {min-width:auto;padding:9px 13px}
+  #prev b,#counts {display:none}
+  #map text,#map .topic text {font-size:21px}
+}
+@media(max-width:600px) {
+  #full {display:none}
+  #ticks {overflow-x:auto;scrollbar-width:thin}
+  #ticks button {min-width:46px}
+  #map text,#map .topic text {font-size:18px}
+  .canvas.dense {aspect-ratio:auto;height:338px;overflow:auto;scrollbar-width:thin}
+  .canvas.dense #map {width:605px;overflow:hidden}
+  #evidence {min-height:160px}
+  #page {font-size:10px}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before {animation:none!important;transition:none!important}
+}
+.connections {display:inline-flex;align-items:center;gap:6px;max-width:100%;margin-left:18px}
+.connections select {min-width:0;max-width:230px;color:var(--ink);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid var(--line);border-radius:4px;padding:3px 4px;background:var(--paper)}
+.connections select:focus-visible {outline:2px solid var(--teal)}
+@media(max-width:900px) {
+  .canvas {flex:none}
+  .connections {display:flex;margin:8px 0 0}
+  .connections select {max-width:100%;font-size:15px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 42 38" aria-hidden="true"><path d="M7 25 19 6l15 19-16 7Z M7 25l27 0L19 6l-1 26" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7" cy="25" r="5"/><circle cx="18" cy="32" r="4"/><circle cx="19" cy="6" r="5"/><circle cx="34" cy="25" r="6" fill="var(--red)"/></svg>Epimemer</div>
+  <span class="series">A history of computing</span>
+  <button id="contents" aria-haspopup="dialog"><svg viewBox="0 0 20 20"><path d="M2 5h2m3 0h11M2 10h2m3 0h11M2 15h2m3 0h11"/></svg>Chapters</button>
+  <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 20 20"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button>
+</header>
+<main>
+  <article>
+    <div id="kicker" class="mono"></div>
+    <h1 id="heading" aria-live="polite"></h1>
+    <p id="body"></p><p id="lesson"></p>
+    <div id="activity"></div>
+    <div id="hint"></div>
+  </article>
+  <section aria-label="Interactive example" class="board">
+    <div class="caption"><div class="mono">Memory graph</div><span id="counts"></span>
+      <button id="bevy" hidden>Explore in 3D ↗</button>
+    </div>
+    <div class="canvas" id="canvas">
+      <svg id="map" viewBox="0 0 800 440" role="group" aria-label="Select a topic or claim" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div id="timeline">
+      <div class="mono">Timeline <span>· Milestones</span></div>
+      <div id="ticks" role="group" aria-label="Milestones in date order"></div>
+    </div>
+    <div id="evidence" aria-live="polite"></div>
+  </section>
+</main>
+<footer>
+  <button id="prev" aria-label="Previous chapter"><span>←</span> <b>Back</b></button>
+  <div id="progress" role="group" aria-label="Go to chapter"></div>
+  <span class="mono" id="page"></span>
+  <button id="next"><b>Next</b> <span>→</span></button>
+</footer>
+<dialog id="menu"><div class="dialogbar"><strong>Chapters</strong><button class="close" aria-label="Close">×</button></div><div id="index"></div></dialog>
+<dialog id="scene"><div class="dialogbar"><strong>Computing in 3D</strong><span>1 Graph · 2 Timeline · 3 Orbit · ? Help</span><button class="close" aria-label="Close 3D view">×</button></div>
+<p id="loading">Loading the visualiser…</p>
+<iframe title="Offline Bevy visualiser"></iframe></dialog>
+<noscript>Enable JavaScript to explore this example. All eight chapters are stored in this file.</noscript>
+<script id="data" type="application/json">{"sources": {"letter": ["Babbage’s letter to Davy", "https://api.pageplace.de/preview/DT0400.9781040240304_A49447532/preview-9781040240304_A49447532.pdf#page=13"], "engines": ["Computer History Museum", "https://www.computerhistory.org/revolution/story/51"], "notes": ["Lovelace’s Notes, 1843", "https://fourmilab.ch/babbage/sketch.html"], "turing": ["Stanford Encyclopedia of Philosophy", "https://plato.stanford.edu/entries/turing-machine/"], "z3": ["Computer History Museum", "https://www.computerhistory.org/timeline/1941/"], "eniac": ["Computer History Museum", "https://www.computerhistory.org/tdih/april/9/"], "colossus": ["National Museum of Computing", "https://www.tnmoc.org/colossus"], "shannon": ["Shannon’s paper, 1948", "https://www.computerhistory.org/chess/doc-431614f68e1be/"], "web": ["CERN’s history of the Web", "https://home.cern/science/computing/the-birth-of-the-web/short-history-web/"], "example": ["Illustrative claim", ""]}, "nodes": [{"id": "babbage", "x": 112, "y": 184, "year": 1822, "chapter": 1, "kind": "topic", "icon": "engine", "label": "Charles Babbage", "detail": "Babbage wrote to Humphry Davy about using machinery to calculate and print mathematical tables.", "source": "letter"}, {"id": "turing", "x": 317, "y": 92, "year": 1936, "chapter": 1, "kind": "topic", "icon": "tape", "label": "Alan Turing", "detail": "Turing described a universal machine that could simulate other computing machines by reading their instructions.", "source": "turing"}, {"id": "eniac", "x": 485, "y": 266, "year": 1946, "chapter": 1, "kind": "topic", "icon": "rack", "label": "ENIAC", "detail": "ENIAC was unveiled in 1946. It could tackle a wide range of numerical problems, including artillery calculations.", "source": "eniac"}, {"id": "web", "x": 676, "y": 156, "year": 1989, "chapter": 1, "kind": "topic", "icon": "globe", "label": "World Wide Web", "detail": "Tim Berners-Lee proposed a way for people at CERN to share information using links between documents.", "source": "web"}, {"id": "engine", "topic": "babbage", "x": 116, "y": 56, "year": 1834, "chapter": 2, "kind": "fact", "label": "Analytical Engine", "detail": "Babbage turned to a programmable machine, the Analytical Engine. Its design separated memory from calculation.", "source": "engines"}, {"id": "ada", "topic": "babbage", "x": 110, "y": 319, "year": 1843, "chapter": 2, "kind": "fact", "label": "Ada Lovelace", "detail": "Lovelace published an English translation of Menabrea’s account of the Analytical Engine and added extensive notes.", "source": "notes"}, {"id": "note", "topic": "babbage", "x": 252, "y": 244, "year": 1843, "chapter": 2, "kind": "fact", "label": "Note G", "detail": "In Note G, Lovelace laid out instructions for the Analytical Engine to calculate Bernoulli numbers.", "source": "notes"}, {"id": "website", "topic": "web", "x": 685, "y": 285, "year": 1990, "chapter": 3, "kind": "fact", "label": "First website", "detail": "By the end of 1990 the first web server and browser were running at CERN. The first website described the Web itself.", "source": "web"}, {"id": "news", "topic": "web", "x": 617, "y": 376, "year": 1991, "chapter": 3, "kind": "fact", "label": "Public invitation", "detail": "In August 1991 Berners-Lee announced the project on Internet newsgroups. An invitation to try the Web came after the first site.", "source": "web"}, {"id": "bit", "topic": "turing", "x": 519, "y": 58, "year": 1948, "chapter": 4, "kind": "fact", "label": "The bit", "detail": "Claude Shannon’s paper on communication measured information in binary digits, or bits.", "source": "shannon"}, {"id": "error", "topic": "eniac", "x": 381, "y": 373, "year": 1946, "chapter": 5, "kind": "inference", "label": "First electronic?", "detail": "An example of a mistaken conclusion in our notes. We assumed ENIAC was the first electronic computer because it was the earliest one we had recorded.", "source": "example"}, {"id": "colossus", "topic": "eniac", "x": 347, "y": 200, "year": 1944, "chapter": 5, "kind": "fact", "label": "Colossus", "detail": "Colossus was already operating at Bletchley Park in 1944. This electronic machine had a specific task, helping to break Lorenz messages.", "source": "colossus"}, {"id": "z3", "topic": "eniac", "x": 508, "y": 155, "year": 1941, "chapter": 6, "kind": "fact", "label": "Zuse’s Z3", "detail": "The Z3 ran a program in 1941. Its electromechanical relays distinguish it from electronic machines such as Colossus.", "source": "z3"}, {"id": "program", "topic": "babbage", "x": 252, "y": 366, "year": 1843, "chapter": 7, "kind": "fact", "label": "Bernoulli plan", "detail": "A second note says Lovelace described how to compute Bernoulli numbers. Both notes cite the same passage. This is one source, even if we store it twice.", "source": "notes"}, {"id": "distinction", "topic": "web", "x": 697, "y": 51, "year": 1991, "chapter": 8, "kind": "inference", "label": "Two milestones", "detail": "The website was running before the wider invitation. This conclusion follows from comparing the two dated events in CERN’s account.", "source": "web"}], "edges": [{"from": "babbage", "to": "turing", "chapter": 1, "kind": "related", "label": "computation"}, {"from": "turing", "to": "eniac", "chapter": 1, "kind": "related", "label": "machines"}, {"from": "eniac", "to": "web", "chapter": 1, "kind": "related", "label": "computing"}, {"from": "babbage", "to": "engine", "chapter": 2, "kind": "designed"}, {"from": "babbage", "to": "ada", "chapter": 2, "kind": "collaborated"}, {"from": "ada", "to": "note", "chapter": 2, "kind": "wrote"}, {"from": "note", "to": "engine", "chapter": 2, "kind": "describes"}, {"from": "web", "to": "website", "chapter": 3, "kind": "implemented"}, {"from": "website", "to": "news", "chapter": 3, "kind": "before"}, {"from": "turing", "to": "bit", "chapter": 4, "kind": "related"}, {"from": "bit", "to": "web", "chapter": 4, "kind": "related"}, {"from": "eniac", "to": "error", "chapter": 5, "kind": "prompted"}, {"from": "colossus", "to": "error", "chapter": 5, "kind": "contradiction"}, {"from": "colossus", "to": "eniac", "chapter": 5, "kind": "before"}, {"from": "z3", "to": "colossus", "chapter": 6, "kind": "before"}, {"from": "z3", "to": "turing", "chapter": 6, "kind": "related"}, {"from": "z3", "to": "eniac", "chapter": 6, "kind": "before"}, {"from": "note", "to": "program", "chapter": 7, "kind": "similarity"}, {"from": "ada", "to": "program", "chapter": 7, "kind": "wrote"}, {"from": "website", "to": "distinction", "chapter": 8, "kind": "supports"}, {"from": "news", "to": "distinction", "chapter": 8, "kind": "supports"}], "chapters": [{"name": "Why memory?", "title": "What can an agent remember?", "focus": "babbage", "body": "Imagine researching the history of computing with an AI agent. Today you read about Babbage. Next week you’re tracing the origins of the Web.", "lesson": "Epimemer keeps the claims your agent saves, together with their sources. A fresh conversation can pick up where you left off.", "action": "Select a node to see its source."}, {"name": "Building a memory", "title": "Where did that come from?", "focus": "note", "body": "Ada Lovelace described a calculation for a machine that Babbage designed. How could a second agent check the claim?", "lesson": "The agent extracts a fact from a passage. Epimemer links it to the people, the machine and the original text. Each connection is an edge in the graph.", "action": "Follow Note G back to Lovelace’s own words."}, {"name": "Time and change", "title": "When did the Web begin?", "focus": "website", "body": "A proposal in 1989. A working website in 1990. A public invitation in 1991. Three dates can all be right.", "lesson": "A timeline puts events in order. Valid time tells you when a statement held. A claim like “the Web exists only as a proposal” stopped holding once the first site was running.", "action": "Move along the timeline to compare the three events."}, {"name": "Finding evidence", "title": "How do you find one detail?", "focus": "bit", "body": "You remember a paper about measuring information. Was the author’s name in your notes?", "lesson": "Epimemer combines exact words with similarity in meaning. A search can return a claim, its passage and related nodes. Try this small example using the text of the notes.", "action": "Search for “Shannon”, “program” or “CERN”."}, {"name": "Correcting a mistake", "title": "What if we were wrong?", "focus": "error", "body": "Our notes called ENIAC the first electronic computer. Then we learned that Colossus was already running in 1944.", "lesson": "The earlier claim was wrong even in 1946. A correction keeps the old claim and the reason it was withdrawn. The next agent can explain the mistake.", "action": "Apply the correction and inspect the old claim."}, {"name": "Disagreements", "title": "What counts as first?", "focus": "z3", "body": "The Z3 was programmable. Colossus was electronic. ENIAC could tackle many different problems. Which machine should come first?", "lesson": "The answer depends on the question. An agent can record a disagreement and leave it open until someone specifies the criteria.", "action": "Choose a criterion to compare these three machines."}, {"name": "Reflection", "title": "Two notes, one witness.", "focus": "program", "body": "A second note about Bernoulli numbers looks like independent support for the first. Both lead back to Note G.", "lesson": "Reflection suggests pairs to check. A judge reviews the evidence and records a decision. Two summaries of the same passage still give us one source.", "action": "Compare both notes, then record your verdict."}, {"name": "Your own graph", "title": "Start a new conversation.", "focus": "distinction", "body": "Ask your agent when the Web first worked and when it was announced. It can now explain the difference and cite the evidence.", "lesson": "Connect Epimemer as an MCP server. Save a decision and ask again after a restart. In a long session, ask your client to check for decisions every 30 minutes. These checks use model tokens.", "action": "Try the same approach in your own project."}]}</script>
+<script>(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const {chapters, nodes, edges, sources} = JSON.parse($("data").textContent);
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  const pad = n => String(n).padStart(2, "0");
+  const html = text => String(text).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+  const times = (count, draw) => Array.from({length:count}, (_,i) => draw(i)).join("");
+  const icons = {
+    engine: `<path d="M-31 23h62v4h-62zM-28 18h56v5h-56zM-28-19h56v4h-56zM-23-23h46v4h-46z"/>
+      ${times(6,i=>`<path transform="translate(${i*9-22.5},0)" d="M-3-15v33h6v-33M0-15v33M-2-23v-5h4v5"/>`)}
+      ${times(6,i=>`<path transform="translate(0,${i*5-11})" d="M-27 0h54v1h-54z"/>`)}
+      <path d="M-31-12v27h4M28-11h4V8h-4M-11-28v-4h22v4"/> `,
+    tape: `<rect x="-32" y="-19" width="64" height="43" rx="3"/>
+      ${[-15,15].map(x=>`<g transform="translate(${x},-4)"><circle r="12"/><circle r="9"/><circle r="2"/>${times(6,i=>`<circle transform="rotate(${i*60})" cx="0" cy="6" r="1.7" fill="currentColor"/>`)}</g>`).join("")}
+      <path d="M-26 1L-14 14H14L26 1M-31 18h62M-6 10H6v4H-6zM-27 21h7m3 0h3m28 0h13M-24-23h48"/> `,
+    rack: `<path d="M-31 23l44 6 18-8v-39l-18-9-44 5zM13-27v56M-31-16l44-4 18 7M-31 17l44 5 18-7"/>
+      ${times(4,i=>`<path d="M${-23+i*10} -22v46M${-21+i*10} -23v47"/>`)}
+      ${times(8,i=>`<path stroke-dasharray="2 2" d="M-28 ${i*4-12}l39 ${i-3}m5 0 13 ${3-i}"/>`)}
+      <path d="M19-17v42m6-39v36"/> `,
+    globe: `<circle r="28"/><ellipse rx="15" ry="28"/><ellipse rx="27" ry="10"/>
+      <path d="M0-28v56M-28 0h56M-22-17q22 9 44 0M-22 17q22-9 44 0"/>
+      <path d="M7 6l27 10-11 3 6 11-5 3-6-11-6 8z" fill="var(--paper)"/>`
+  };
+
+  let chapter = 1, selected, matches, corrected = false, verdict = "";
+  const visible = () => nodes.filter(n => n.chapter <= chapter);
+  const currentEdges = () => edges.filter(e => e.chapter <= chapter);
+  const nodeLabel = n => n.id === "error" && corrected ? "Withdrawn" : n.label;
+
+  function link(e, reveal) {
+    const a=byId.get(e.from), b=byId.get(e.to);
+    const bend = {computation:-34,machines:-50,computing:-36,describes:37,
+      supports: e.from==="news"?158:73,contradiction:-45,collaborated:18}[e.label || e.kind] || 0;
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+    const x=(a.x+b.x)/2-bend*dy/len,y=(a.y+b.y)/2+bend*dx/len;
+    const active = selected === a || selected === b;
+    const cls = e.kind==="contradiction" ? "conflict" : reveal&&e.chapter===chapter ? "draw" : "";
+    return `<path class="edge ${matches && !matches.has(a.id) && !matches.has(b.id)?"fade":""} ${active?"selected":""} ${cls}" ${cls==="draw"?'pathLength="1"':""} d="M${a.x} ${a.y} Q${x} ${y} ${b.x} ${b.y}"/>`;
+  }
+
+  function marker(n,reveal) {
+    const topic=n.kind==="topic", r=topic?(chapter===1?58:32):13;
+    const active=selected===n && matches?.size!==0;
+    const muted=matches && !matches.has(n.id);
+    const mark=topic
+      ? `<g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.45" transform="scale(${r/44})">${icons[n.icon]}</g>`
+      : n.kind==="inference" ? '<path d="M0-7L7 0 0 7 -7 0Z" fill="currentColor"/>' : '<circle r="4.5" fill="currentColor"/>';
+    return `<g role="button" aria-pressed="${active}" aria-label="${html(nodeLabel(n))}, ${n.year}" tabindex="0" data-id="${n.id}"
+        transform="translate(${n.x},${n.y})" class="${topic?"topic":""} ${active?"active":muted?"fade":""}">
+      <g class="${reveal&&n.chapter===chapter?"emerge":""}">
+        <circle r="${r+6}" class="ring"/><circle r="${r}" class="disc"/>${mark}
+        <text y="${r+(chapter===1?34:23)}">${html(nodeLabel(n))}</text>
+        ${chapter===1?`<text class="year" y="${r+56}">${n.year}</text>`:""}
+      </g></g>`;
+  }
+
+  function evidence() {
+    const n=selected, [name,url]=sources[n.source];
+    const label = n.id==="error" && corrected ? "Corrected claim" : n.kind;
+    const detail = n.id==="error" && corrected
+      ? "We withdrew this claim. Colossus was operating by 1944. ENIAC’s unveiling in 1946 is still in the record."
+      : n.detail;
+    $("evidence").innerHTML=`<h2>${html(n.label)} <span class="mono">${n.year} · ${label}</span></h2>
+      <p>${html(detail)}</p>${url?`<a href="${html(url)}" target="_blank" rel="noopener noreferrer">Source · ${html(name)} ↗</a>`:'<small>Example for review · No independent source</small>'}`;
+    const neighbours=currentEdges().filter(e=>e.from===n.id||e.to===n.id);
+    const select=document.createElement("select");
+    select.setAttribute("aria-label","Follow a connection from "+n.label);
+    select.add(new Option("Follow a link ("+neighbours.length+")",""));
+    for (const edge of neighbours) {
+      const other=byId.get(edge.from===n.id?edge.to:edge.from);
+      const arrow=edge.from===n.id?" → ":" ← ";
+      select.add(new Option(edge.kind+arrow+nodeLabel(other),other.id));
+    }
+    const group=document.createElement("span");
+    group.className="connections";
+    group.append(select);
+    $("evidence").append(group);
+    select.onchange=()=>{
+      if (!select.value) return;
+      choose(select.value, true);
+      $("evidence").querySelector("select").focus({preventScroll:true});
+    };
+  }
+
+  function draw(reveal=false, center=true) {
+    const items=visible(), links=currentEdges();
+    $("counts").textContent=`${items.length} nodes · ${links.length} edges`;
+    $("canvas").classList.toggle("dense",chapter>1);
+    $("map").innerHTML=links.map(e=>link(e,reveal)).join("")+
+      `<g class="${chapter===1?"sparse":""}">${items.map(n=>marker(n,reveal)).join("")}</g>`;
+    const ticks=$("ticks");
+    const years=[...new Set(items.map(n=>n.year))].sort((a,b)=>a-b);
+    ticks.innerHTML=years.map(year=>{
+      const labels=items.filter(n=>n.year===year).map(n=>n.label);
+      return `<button data-year="${year}" aria-pressed="${year===selected.year}" title="${html(labels.join(" / "))}">${year}</button>`;
+    }).join("");
+    if(center) {
+      const t=ticks.querySelector('[aria-pressed=true]');
+      ticks.scrollLeft+=t.getBoundingClientRect().left-ticks.getBoundingClientRect().left+(t.offsetWidth-ticks.clientWidth)/2;
+      $("canvas").scrollLeft=selected.x*$("map").clientWidth/800-$("canvas").clientWidth/2;
+    }
+    if (matches && !matches.size) {
+      $("evidence").innerHTML="<h2>No matching notes</h2><p>Try a different word or clear your search.</p>";
+    } else evidence();
+  }
+
+  function choose(id, fromKey=false) {
+    if (chapter===4 && matches && matches.size===0) {
+      $("activity").querySelector("input").value="";
+      $("activity").querySelector("p").textContent="Local text search · No model calls";
+      matches=null;
+    }
+    selected=byId.get(id);
+    draw(false,fromKey);
+    if(fromKey) $("map").querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  }
+  $("map").onclick=e=>{
+    const target=e.target.closest("[data-id]");
+    if(target) choose(target.dataset.id);
+  };
+  $("map").onkeydown=e=>{
+    if(["Enter"," "].includes(e.key)) {
+      e.preventDefault();
+      choose(e.target.dataset.id,true);
+    }
+  };
+  $("ticks").onclick=e=>{
+    const year=Number(e.target.dataset.year);
+    if(!year) return;
+    const items=visible().filter(n=>n.year===year);
+    choose(items[(items.indexOf(selected)+1)%items.length].id);
+    $("canvas").scrollLeft=selected.x*$("map").clientWidth/800-$("canvas").clientWidth/2;
+    $("ticks").querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  };
+
+  function activity() {
+    const box=$("activity");
+    box.replaceChildren();
+    function options(labels, act, initial) {
+      box.innerHTML="<div>"+labels.map(text=>`<button>${html(text)}</button>`).join("")+'</div><p role="status"></p>';
+      const buttons=[...box.querySelectorAll("button")];
+      function toggle(i) {
+        buttons.forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
+        box.querySelector("p").textContent=act(i);
+        draw();
+      }
+      buttons.forEach((b,i)=>b.onclick=()=>toggle(i));
+      if(initial!==undefined) toggle(initial);
+    }
+    if(chapter===4) {
+      box.innerHTML='<input type="search" aria-label="Search example notes" placeholder="Search these notes…"><p role="status">Local text search · No model calls</p>';
+      box.firstChild.oninput=e=>{
+        const q=e.target.value.trim().toLowerCase();
+        const results=visible().filter(n=>(n.label+" "+n.detail+" "+n.year).toLowerCase().includes(q));
+        matches=q?new Set(results.map(n=>n.id)):null;
+        box.lastChild.textContent=q?`${results.length} matching notes`:"Local text search · No model calls";
+        selected=results[0]||byId.get("bit");
+        draw();
+      };
+    }
+    if(chapter===5) {
+      options(["Apply correction","Undo"], i=>{
+        corrected=i===0;
+        selected=byId.get("error");
+        return corrected?"Claim withdrawn. Its history stays visible.":"The old claim is back for comparison.";
+      },corrected?0:undefined);
+    }
+    if(chapter===6) {
+      options(["Programmed","Electronic","General-purpose"], i=>{
+        selected=byId.get(["z3","colossus","eniac"][i]);
+        matches=new Set([selected.id]);
+        return ["Z3 read a program from punched film.","Colossus used electronics to help break codes.","ENIAC could solve a range of numerical problems."][i];
+      });
+    }
+    if(chapter===7) {
+      options(["One claim","Keep separate"], i=>{
+        verdict=i===0?"one":"two";
+        selected=byId.get(i===0?"note":"program");
+        matches=new Set(["note","program"]);
+        return i===0?"Recorded for this tour. The two notes support one claim from one source.":"Recorded for this tour. Both notes remain. Check their shared source before counting witnesses.";
+      },verdict?Number(verdict==="two"):undefined);
+    }
+    if(chapter===8) {
+      box.innerHTML='<a href="https://github.com/olenive/epimemer#install" target="_blank" rel="noopener noreferrer">Set up Epimemer ↗</a>';
+      if(verdict) box.innerHTML+=`<p>Review log · ${verdict==="one"?"One claim":"Kept separate"} · Note G</p>`;
+    }
+  }
+
+  function show(number) {
+    chapter=number;
+    const c=chapters[number-1];
+    selected=byId.get(c.focus);
+    matches=null;
+    if(chapter<5) corrected=false;
+    if(chapter<7) verdict="";
+    $("kicker").textContent=pad(chapter)+" / "+c.name;
+    $("heading").textContent=c.title;
+    $("body").textContent=c.body;
+    $("lesson").textContent=c.lesson;
+    $("hint").innerHTML='<svg viewBox="0 0 24 24"><path d="M4 3l15 9-7 1-3 7zM14 15l5 6"/></svg>'+html(c.action);
+    $("page").textContent=pad(chapter)+" / 08";
+    $("prev").disabled=chapter===1;
+    $("next").firstChild.textContent=chapter===8?"Restart":"Next";
+    for(const id of ["index","progress"]) {
+      [...$(id).children].forEach((b,i)=>{
+        if(i+1===chapter) b.setAttribute("aria-current","step");
+        else b.removeAttribute("aria-current");
+        b.classList.toggle("past",i+1<chapter);
+      });
+    }
+    draw(true);
+    activity();
+    window.scrollTo(0,0);
+  }
+  function navigate(n) {
+    if($("menu").open) $("menu").close();
+    if(n===chapter || n<1 || n>8) return;
+    location.hash="chapter-"+n;
+  }
+  const route=()=>show(Number(/^#chapter-([1-8])$/.exec(location.hash)?.[1])||1);
+  window.onhashchange=()=>{
+    if ($("scene").open) $("scene").close();
+    if ($("menu").open) $("menu").close();
+    route();
+  };
+  for(const id of ["index","progress"]) {
+    chapters.forEach((c,i)=>{
+      const b=document.createElement("button");
+      b.title=pad(i+1)+"  "+c.name;
+      b.setAttribute("aria-label",b.title);
+      if(id==="index") b.textContent=b.title;
+      b.onclick=()=>navigate(i+1);
+      $(id).append(b);
+    });
+  }
+  $("prev").onclick=()=>navigate(chapter-1);
+  $("next").onclick=()=>navigate(chapter%8+1);
+  $("contents").onclick=()=>$("menu").showModal();
+  for(const b of document.querySelectorAll(".close")) b.onclick=()=>b.closest("dialog").close();
+  $("full").hidden=!document.fullscreenEnabled;
+  $("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+  window.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||["INPUT","SELECT"].includes(e.target.tagName)||document.querySelector("dialog[open]"))return;
+    if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) {
+      e.preventDefault();
+      navigate({ArrowLeft:chapter-1,ArrowRight:chapter+1,Home:1,End:8}[e.key]);
+    }
+  };
+  const scene=$("scene"), viewer=scene.querySelector("iframe");
+  $("bevy").hidden=location.protocol==="file:"||!document.querySelector('meta[name="bevy-bundle"]');
+  $("bevy").onclick=()=>{
+    scene.showModal();
+    $("loading").hidden=false;
+    viewer.onload=()=>{
+      $("loading").hidden=true;
+      viewer.focus();
+    };
+    viewer.src="./index.html?tour="+chapter+"&focus="+encodeURIComponent(selected.id);
+  };
+  scene.onclose=()=>viewer.removeAttribute("src");
+  route();
+})();
+</script>
+</body>
+</html>
+
+<!--
+MIT License
+
+Copyright (c) 2026 Oleg Lenive
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
