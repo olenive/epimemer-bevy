@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><meta name="bevy-bundle" content="1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Epimemer · A history of computing</title>
@@ -460,7 +460,7 @@ dialog::backdrop {background:#16241fb0}
       $("loading").hidden=true;
       viewer.focus();
     };
-    viewer.src="./index.html?tour="+chapter+"&focus="+encodeURIComponent(selected.id);
+    viewer.src="./viewer.html?tour="+chapter+"&focus="+encodeURIComponent(selected.id);
   };
   scene.onclose=()=>viewer.removeAttribute("src");
   route();
